@@ -49,6 +49,7 @@
 | [`results/final-fix/`](results/final-fix) | Серия, проверяющая исправление: по запускам, по режимам и описание машины |
 | [`results/wpf-light-system/`](results/wpf-light-system), [`results/wpf-light-software/`](results/wpf-light-software) | Проверка исправления со светлой темой Windows и ещё 20 запусков с программным рендерингом |
 | [`results/fill-color/`](results/fill-color) | Цвет заливки незакрашенной поверхности (Windows 11 24H2) против варианта без исправления и скрытия |
+| [`results/composited/`](results/composited) | `WS_EX_COMPOSITED` на время показа против варианта без исправления, скрытия и цвета заливки |
 | [`results/reference-run/`](results/reference-run) | Все варианты рядом; записано до того, как исправление стало ждать present |
 | [`results/exploratory-runs.csv`](results/exploratory-runs.csv) | 287 запусков, записанных в ходе исследования, до контрольной серии (их `minimal` — первая версия исправления: скрытие в `SourceInitialized`, раскрытие в `ContentRendered`) |
 | [`results/winui-fix/`](results/winui-fix), `results/winui-*/` | WinUI 3: серия, проверяющая исправление, и серии до неё (см. [WinUI 3](#winui-3)) |
@@ -374,6 +375,46 @@ SetWindowCompositionAttribute(hwnd, ref data);   // user32, до 24H2 возвр
 там окну нужно скрытие (здесь не измерялось). Цвет заливки задаётся для окна один раз: окно, фон которого
 меняется с темой, должно задать его заново. Одна машина и одна сборка ОС; WinUI 3 не проверялся.
 
+## `WS_EX_COMPOSITED` на время показа
+
+В [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) k1mlka предложил(а) включать `WS_EX_COMPOSITED` в
+`OnSourceInitialized` и снимать его на первом `WM_WINDOWPOSCHANGED` видимого окна. Флаг FlashLab `composited`
+делает то же самое; `composited=cr` снимает стиль в `ContentRendered`.
+
+### Результаты: [results/composited](results/composited), по 10 запусков на режим
+
+Та же машина, Windows 11 Home 10.0.26300 ([environment.txt](results/composited/environment.txt)); ни один запуск
+не был перекрыт, тёмной вспышки не было ни в одном режиме.
+
+| Режим | Что | Запусков | Светлая вспышка | Показано через (медиана) | Самый яркий | Запусков с прозрачностью | Прозрачно |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `baseline` | Без исправления | 10 | 10 | 36 мс | 180 | 0 | – |
+| `composited` | **Как в комментарии** | 10 | **0** | 44 мс | 64 | **10** | 11–49 мс |
+| `composited=cr` | Стиль снимается в `ContentRendered` | 10 | 0 | 36 мс | 64 | 10 | 45–87 мс |
+| `noactivate+composited` | Открыто без активации | 10 | 0 | 34 мс | 64 | 0 | – |
+| `software+composited` | Программный рендеринг | 10 | 0 | 39 мс | 64 | 7 | 10–32 мс |
+| `mica+composited` | Фон Mica включён | 10 | 0 | 42 мс | 64 | 0 | – |
+| `heavy+composited` | Тяжёлый первый кадр | 10 | 0 | 47 мс | 64 | 10 | **856–1079 мс** |
+| `minimal` | `FirstFrameCloak` | 10 | 0 | 94 мс | 64 | 0 | – |
+| `fill=202020` | Заливка цветом фона окна | 10 | 0 | 37 мс | 64 | 0 | – |
+
+*Прозрачно* — время, когда заголовок уже на экране (яркость ниже 62), а клиентская область ещё имеет яркость
+подложки (60–68); посчитано по покадровым файлам запусков, которые не сохраняются.
+
+![](results/frames/composited-heavy-221ms.png)
+
+- **Белой вспышки нет** ни в одном из 60 запусков с этим стилем.
+- **Незакрашенная поверхность вместо белой становится прозрачной.** Заголовок и рамка проявляются вокруг «дыры»,
+  в которой видно то, что за окном, а содержимое появляется в ней позже (выше: `heavy+composited`, 221 мс). С
+  лёгким первым кадром это несколько кадров, с тяжёлым — около 0,9 с. Счётчик вспышек этого не видит: яркость
+  клиентской области в это время равна яркости подложки.
+- **Снимать стиль рано — правильно.** Если держать его до `ContentRendered`, «дыра» только дольше.
+- **По сравнению с остальными:** стиль документирован, кода мало, анимация открытия рамки сохраняется. У заливки
+  «дыры» нет, но она не документирована и требует 24H2; у скрытия «дыры» нет, но пропадает анимация.
+
+Ограничения: одна машина и одна сборка ОС; более старые версии Windows не проверялись. Почему стиль делает
+поверхность прозрачной, не выяснялось.
+
 ## WinUI 3
 
 Те же измерения для окна WinUI 3: [`WinUiFlashLab`](WinUiFlashLab) — неупакованное приложение на Windows App
@@ -620,6 +661,7 @@ pwsh ./Run-Experiments.ps1 -Runs 10 -Name my-winui-check -Modes winui,winui+fix,
 | `erase` | Заливает клиентскую область цветом `#202020` на `WM_ERASEBKGND` |
 | `nofade` | `DWMWA_TRANSITIONS_FORCEDISABLED`: без анимации открытия |
 | `fill=RRGGBB` | В `SourceInitialized`: цвет, которым DWM заливает окно, пока оно ничего не нарисовало (недокументированная `SetWindowCompositionAttribute`, `WCA_REDIRECTIONBITMAP_FILL_COLOR` = 0x23, Windows 11 24H2+; из примера в dotnet/wpf#5853). Чёрный сбрасывает атрибут, поэтому почти чёрный — `010000` |
+| `composited`, `composited=cr` | `WS_EX_COMPOSITED` с `SourceInitialized` до первого `WM_WINDOWPOSCHANGED` видимого окна (пример из dotnet/wpf#5853) или до `ContentRendered` |
 | `sync` | `Show()`, затем синхронные раскладка и рендеринг до `Application.Run` |
 | `forcefast` | В `Loaded`: отрисовать и дождаться present (`MediaContext.CompleteRender` через reflection) |
 | `delayrender` | В `Loaded`: пауза 300 мс, первый кадр задерживается |

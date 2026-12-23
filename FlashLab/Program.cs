@@ -25,6 +25,9 @@ internal static class Program
     [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
 
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    private const int GWL_EXSTYLE = -20, WS_EX_COMPOSITED = 0x02000000;
+    [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hwnd, int index);
+    [DllImport("user32.dll")] private static extern int SetWindowLongW(IntPtr hwnd, int index, int value);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
@@ -148,6 +151,23 @@ internal static class Program
             if (Has("nofade")) SetAttribute(hwnd, DWMWA_TRANSITIONS_FORCEDISABLED, 1);
             if (_flags.FirstOrDefault(f => f.StartsWith("fill=", StringComparison.Ordinal)) is { } fill)
                 Log(SetFillColor(hwnd, Convert.ToInt32(fill["fill=".Length..], 16)));
+            if (_flags.Any(f => f.StartsWith("composited", StringComparison.Ordinal)))
+            {
+                SetComposited(hwnd, true);
+                // composited: clear the style on the first WM_WINDOWPOSCHANGED of the visible window, as in the
+                // sample in dotnet/wpf#5853. composited=cr clears it in ContentRendered.
+                HwndSourceHook? clearStyle = null;
+                clearStyle = (IntPtr h, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+                {
+                    if (msg == WM_WINDOWPOSCHANGED && IsWindowVisible(h))
+                    {
+                        source.RemoveHook(clearStyle);
+                        SetComposited(h, false);
+                    }
+                    return IntPtr.Zero;
+                };
+                if (Has("composited")) source.AddHook(clearStyle);
+            }
             if (cloak is null) return;
 
             if (Has("rgn"))
@@ -251,6 +271,7 @@ internal static class Program
             contentRendered = true;
             Log("ContentRendered");
             Log(GetForegroundWindow() == hwnd ? "Foreground" : "NotForeground");
+            if (Has("composited=cr")) SetComposited(hwnd, false);
             switch (cloak)
             {
                 case "cr" or "active" or "showpos":
@@ -298,6 +319,14 @@ internal static class Program
         {
             application.Run(window);
         }
+    }
+
+    private static void SetComposited(IntPtr hwnd, bool on)
+    {
+        var style = GetWindowLongW(hwnd, GWL_EXSTYLE);
+        SetWindowLongW(hwnd, GWL_EXSTYLE, on ? style | WS_EX_COMPOSITED : style & ~WS_EX_COMPOSITED);
+        // Read it back: the log shows what the window really has.
+        Log((GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_COMPOSITED) != 0 ? "CompositedOn" : "CompositedOff");
     }
 
     private static void SetAttribute(IntPtr hwnd, int attribute, int value) =>

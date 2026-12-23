@@ -48,6 +48,7 @@ similar, dark flash in WinUI 3 and a fix for it: see [WinUI 3](#winui-3) (444 mo
 | [`results/final-fix/`](results/final-fix) | The run that checks the fix: per start, per mode, and the machine |
 | [`results/wpf-light-system/`](results/wpf-light-system), [`results/wpf-light-software/`](results/wpf-light-software) | The fix check on the light Windows theme, and 20 more starts with software rendering |
 | [`results/fill-color/`](results/fill-color) | The fill colour of the unpainted surface (Windows 11 24H2), against no fix and the cloak |
+| [`results/composited/`](results/composited) | `WS_EX_COMPOSITED` during the show, against no fix, the cloak and the fill colour |
 | [`results/reference-run/`](results/reference-run) | All variants side by side, recorded before the fix waited for the present |
 | [`results/exploratory-runs.csv`](results/exploratory-runs.csv) | The 287 starts recorded while investigating, before the reference run (their `minimal` is the first version of the fix: cloak in `SourceInitialized`, uncloak in `ContentRendered`) |
 | [`results/winui-fix/`](results/winui-fix), `results/winui-*/` | WinUI 3: the run that checks the fix, and the runs before it (see [WinUI 3](#winui-3)) |
@@ -372,6 +373,46 @@ Limits: the API and the attribute are undocumented and may change; before 24H2 t
 there needs the cloak (not measured here). The fill colour is fixed per window: a window whose background
 changes with the theme must set it again. One machine and one OS build; WinUI 3 was not tried.
 
+## `WS_EX_COMPOSITED` during the show
+
+In [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) k1mlka suggested setting `WS_EX_COMPOSITED` in
+`OnSourceInitialized` and clearing it on the first `WM_WINDOWPOSCHANGED` of the visible window. FlashLab's
+`composited` flag does the same; `composited=cr` clears the style in `ContentRendered` instead.
+
+### Results: [results/composited](results/composited), 10 starts per mode
+
+Same machine, Windows 11 Home 10.0.26300 ([environment.txt](results/composited/environment.txt)); no start was
+covered, and no start of any mode had a dark flash.
+
+| Mode | What | Starts | Light flash | Shown after (median) | Brightest | See-through starts | See-through |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `baseline` | No fix | 10 | 10 | 36 ms | 180 | 0 | – |
+| `composited` | **As in the comment** | 10 | **0** | 44 ms | 64 | **10** | 11–49 ms |
+| `composited=cr` | Style cleared in `ContentRendered` | 10 | 0 | 36 ms | 64 | 10 | 45–87 ms |
+| `noactivate+composited` | Opened without activation | 10 | 0 | 34 ms | 64 | 0 | – |
+| `software+composited` | Software rendering | 10 | 0 | 39 ms | 64 | 7 | 10–32 ms |
+| `mica+composited` | Mica backdrop on | 10 | 0 | 42 ms | 64 | 0 | – |
+| `heavy+composited` | Expensive first frame | 10 | 0 | 47 ms | 64 | 10 | **856–1079 ms** |
+| `minimal` | `FirstFrameCloak` | 10 | 0 | 94 ms | 64 | 0 | – |
+| `fill=202020` | Fill with the window background | 10 | 0 | 37 ms | 64 | 0 | – |
+
+*See-through* is the time during which the title bar is already on screen (luma below 62) while the client area
+still has the brightness of the backdrop (60–68), computed from the per-run frame files, which are not kept.
+
+![](results/frames/composited-heavy-221ms.png)
+
+- **The white flash is gone**, in all 60 starts with the style.
+- **The unpainted surface becomes transparent instead.** The title bar and the frame fade in around a hole that
+  shows what is behind the window, and the content appears in it later (above: `heavy+composited`, 221 ms). With a
+  cheap first frame that lasts a few frames; with an expensive one, about 0.9 s. The flash count does not see
+  this, because the client area is then exactly as bright as the backdrop.
+- **Clearing the style early is right.** Keeping it until `ContentRendered` only makes the hole last longer.
+- **Against the others:** documented, short, and it keeps the open animation of the frame. The fill colour has no
+  hole but is undocumented and needs 24H2; the cloak has no hole but loses the animation.
+
+Limits: one machine and one OS build; older Windows versions were not tried. Why the style makes the surface
+transparent was not investigated.
+
 ## WinUI 3
 
 The same measurements for a WinUI 3 window: [`WinUiFlashLab`](WinUiFlashLab), an unpackaged Windows App SDK
@@ -616,6 +657,7 @@ flags (`baseline`) FlashLab is the repro without the fix.
 | `erase` | Paints the client area `#202020` on `WM_ERASEBKGND` |
 | `nofade` | `DWMWA_TRANSITIONS_FORCEDISABLED`: no open animation |
 | `fill=RRGGBB` | In `SourceInitialized`: the colour DWM fills the window with until it has painted (undocumented `SetWindowCompositionAttribute`, `WCA_REDIRECTIONBITMAP_FILL_COLOR` = 0x23, Windows 11 24H2+; from the sample in dotnet/wpf#5853). Black resets the attribute, so near-black is `010000` |
+| `composited`, `composited=cr` | `WS_EX_COMPOSITED` from `SourceInitialized` until the first `WM_WINDOWPOSCHANGED` of the visible window (the sample in dotnet/wpf#5853), or until `ContentRendered` |
 | `sync` | `Show()`, then layout and render synchronously before `Application.Run` |
 | `forcefast` | In `Loaded`: render and wait for the present (`MediaContext.CompleteRender`, via reflection) |
 | `delayrender` | In `Loaded`: sleep 300 ms, delaying the first frame |
