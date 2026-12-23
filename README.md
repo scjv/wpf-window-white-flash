@@ -16,7 +16,7 @@ similar, dark flash in WinUI 3 and a fix for it: see [WinUI 3](#winui-3) (444 mo
 - **Why the first frame is late.** An activated window spends about 40 ms of its UI thread on activation
   inside `ShowWindow`, and its first frame arrives 60–110 ms after the window became visible, long after DWM
   started drawing it. A window opened *without* activation has its first frame after about 12 ms, before DWM
-  draws it, and does not flash.
+  draws it, and does not flash ([diagram](#what-happens-at-startup)).
 - **Fix.** Cloak the window with `DWMWA_CLOAK` when it is activated as it opens, and uncloak it once its
   first frame is presented: in `ContentRendered`, after WPF's internal `MediaContext.CompleteRender`. Leave
   a window that opens without activation alone: [FirstFrameCloak.cs](FirstFrameCloak.cs). No flash in 50
@@ -120,9 +120,15 @@ draw it. Uncloaked, it appears at once with its dark content, without the Window
 
 ## What happens at startup
 
+The first show of an activated window, by thread, with the flags at each step:
+
+[![Steps of the first show by thread, with activation](diagrams/startup-activated.svg)](STARTUP.md)
+
+[STARTUP.md](STARTUP.md) has the same diagram for a window opened without activation and explains the flags. The
+diagram shows medians of 10 later starts, so its times differ somewhat from the table below.
+
 A typical start of the repro, from the FlashLab event log and the recorded frames (milliseconds relative to
-the moment the window became `WS_VISIBLE`). [STARTUP.md](STARTUP.md) shows the same as diagrams, with the threads and
-the flags at each step:
+the moment the window became `WS_VISIBLE`):
 
 | ms | Activated window | Window opened without activation |
 | ---: | --- | --- |
