@@ -218,35 +218,35 @@ predates FlashProbe's covered-window check.
 
 | Mode | What | Starts | With a flash | Never shown | Shown after (median) | Brightest frame |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `minimal+no-cloak` | Repro, no fix | 6 | 6 | 0 | 30 ms | 183 |
-| `minimal` | Repro with the earlier `FirstFrameCloak`: uncloak in `ContentRendered` without waiting for the present | 6 | 1 | 0 | 98 ms | 255 |
-| `minimal+no-activate+no-cloak` | Repro opened without activation, no fix | 6 | 0 | 0 | 26 ms | 64 |
-| `minimal+no-activate` | Repro opened without activation, earlier `FirstFrameCloak` | 6 | 0 | 0 | 27 ms | 64 |
-| `plain` | No `ThemeMode`, dark `SolidColorBrush` | 6 | 6 | 0 | 32 ms | 182 |
-| `mica` | Mica backdrop on | 6 | 5 | 0 | 30 ms | 161 |
+| `minimal+no-cloak` | Repro, no fix | 6 | 6 | 0 | 34 ms | 183 |
+| `minimal` | Repro with the earlier `FirstFrameCloak`: uncloak in `ContentRendered` without waiting for the present | 6 | 1 | 0 | 100 ms | 255 |
+| `minimal+no-activate+no-cloak` | Repro opened without activation, no fix | 6 | 0 | 0 | 29 ms | 64 |
+| `minimal+no-activate` | Repro opened without activation, earlier `FirstFrameCloak` | 6 | 0 | 0 | 29 ms | 64 |
+| `plain` | No `ThemeMode`, dark `SolidColorBrush` | 6 | 6 | 0 | 36 ms | 182 |
+| `mica` | Mica backdrop on | 6 | 5 | 0 | 37 ms | 161 |
 | `software` | Software rendering | 6 | 6 | 0 | 32 ms | 144 |
-| `nofade` | Open animation off | 6 | 6 | 0 | 11 ms | 255 |
+| `nofade` | Open animation off | 6 | 6 | 0 | 13 ms | 255 |
 | `erase` | Dark fill in `WM_ERASEBKGND` | 6 | 6 | 0 | 34 ms | 134 |
-| `sync` | `Show()`, then render synchronously | 6 | 5 | 0 | 30 ms | 153 |
-| `noime` | Text services off for the window | 6 | 6 | 0 | 31 ms | 118 |
-| `cloak=loaded` | Cloak, uncloak in `Loaded` | 6 | 6 | 0 | 56 ms | 255 |
-| `cloak=erase+erase` | Cloak, dark fill and uncloak on the first `WM_ERASEBKGND` | 6 | 3 | 0 | 51 ms | 255 |
+| `sync` | `Show()`, then render synchronously | 6 | 5 | 0 | 31 ms | 153 |
+| `noime` | Text services off for the window | 6 | 6 | 0 | 32 ms | 118 |
+| `cloak=loaded` | Cloak, uncloak in `Loaded` | 6 | 6 | 0 | 60 ms | 255 |
+| `cloak=erase+erase` | Cloak, dark fill and uncloak on the first `WM_ERASEBKGND` | 6 | 3 | 0 | 52 ms | 255 |
 | `cloak=tick` | Cloak, uncloak on the first `Rendering` tick | 6 | 5 | 0 | 57 ms | 255 |
 | `cloak=opdone` | Cloak, uncloak right after the first render operation | 6 | 0 | 0 | 67 ms | 64 |
 | `cloak=cr+onshow` | Cloak on `SWP_SHOWWINDOW`, uncloak in `ContentRendered` | 5 | 5 | 0 | 33 ms | 121 |
-| `cloak=cr+rgn` | Empty window region instead of the cloak | 6 | 4 | 0 | 99 ms | 255 |
-| `cloak=cr` | Cloak before `ShowWindow`, uncloak in `ContentRendered` | 6 | 0 | 0 | 110 ms | 64 |
-| `noactivate+cloak=cr` | Same, window opened without activation | 6 | 1 | 0 | 17 ms | 255 |
-| `noactivate+cloak=active` | Window opened without activation: cloak, uncloak in `Loaded` | 6 | 4 | 0 | 13 ms | 255 |
-| `noactivate+cloak=showpos` | Window opened without activation: cloak, uncloak inside `ShowWindow` | 6 | 4 | 0 | 12 ms | 255 |
-| `software+cloak=cr+onactivate` | Earlier fix, software rendering | 6 | 0 | 0 | 110 ms | 64 |
-| `mica+cloak=cr+onactivate` | Earlier fix, Mica backdrop on | 6 | 0 | 0 | 98 ms | 64 |
+| `cloak=cr+rgn` | Empty window region instead of the cloak | 6 | 4 | 0 | 109 ms | 255 |
+| `cloak=cr` | Cloak before `ShowWindow`, uncloak in `ContentRendered` | 6 | 0 | 0 | 112 ms | 64 |
+| `noactivate+cloak=cr` | Same, window opened without activation | 6 | 1 | 0 | 18 ms | 255 |
+| `noactivate+cloak=active` | Window opened without activation: cloak, uncloak in `Loaded` | 6 | 4 | 0 | 14 ms | 255 |
+| `noactivate+cloak=showpos` | Window opened without activation: cloak, uncloak inside `ShowWindow` | 6 | 4 | 0 | 13 ms | 255 |
+| `software+cloak=cr+onactivate` | Earlier fix, software rendering | 6 | 0 | 0 | 114 ms | 64 |
+| `mica+cloak=cr+onactivate` | Earlier fix, Mica backdrop on | 6 | 0 | 0 | 102 ms | 64 |
 | `cloak=frames` | Cloak, uncloak 3 `Rendering` ticks after `ContentRendered` | 6 | 0 | 0 | 135 ms | 64 |
-| `cloak=complete+inval` | Cloak, uncloak after `CompleteRender`, then `InvalidateRect` | 6 | 0 | 0 | 101 ms | 64 |
-| `cloak=late` | Cloak, uncloak 300 ms after `ContentRendered` | 6 | 0 | 0 | 417 ms | 64 |
-| `heavy` | Expensive first frame, no fix | 6 | 6 | 0 | 31 ms | 255 |
-| `cloak=cr+onactivate+heavy` | Earlier fix, expensive first frame | 6 | 6 | 0 | 129 ms | 255 |
-| `reshow` | No fix, hidden and shown again | 6 | 5 | 0 | 26 ms | 162 |
+| `cloak=complete+inval` | Cloak, uncloak after `CompleteRender`, then `InvalidateRect` | 6 | 0 | 0 | 106 ms | 64 |
+| `cloak=late` | Cloak, uncloak 300 ms after `ContentRendered` | 6 | 0 | 0 | 418 ms | 64 |
+| `heavy` | Expensive first frame, no fix | 6 | 6 | 0 | 35 ms | 255 |
+| `cloak=cr+onactivate+heavy` | Earlier fix, expensive first frame | 6 | 6 | 0 | 130 ms | 255 |
+| `reshow` | No fix, hidden and shown again | 6 | 5 | 0 | 28 ms | 162 |
 
 Behind the window is the grey backdrop (luma 64) and the finished window has luma 33, so a brightest frame
 of 64 means nothing brighter than the backdrop was on screen; 255 is pure white. In `reshow` every flash
