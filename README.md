@@ -179,11 +179,11 @@ Test machine ([environment.txt](results/final-fix/environment.txt)): Windows 11 
 
 | Mode | What | Starts | With a flash | Never shown | Shown after (median) | Brightest frame |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `minimal+no-cloak` | Repro, no fix | 10 | 10 | 0 | 39 ms | 143 |
-| `minimal` | **Repro with `FirstFrameCloak`** | 10 | 0 | 0 | 117 ms | 64 |
-| `minimal+no-activate` | **Repro opened without activation, with `FirstFrameCloak`** | 10 | 0 | 0 | 35 ms | 64 |
-| `software+cloak=complete+onactivate` | The fix, software rendering | 10 | 0 | 0 | 110 ms | 64 |
-| `mica+cloak=complete+onactivate` | The fix, Mica backdrop on | 10 | 0 | 0 | 119 ms | 64 |
+| `minimal+no-cloak` | Repro, no fix | 10 | 10 | 0 | 40 ms | 143 |
+| `minimal` | **Repro with `FirstFrameCloak`** | 10 | 0 | 0 | 118 ms | 64 |
+| `minimal+no-activate` | **Repro opened without activation, with `FirstFrameCloak`** | 10 | 0 | 0 | 36 ms | 64 |
+| `software+cloak=complete+onactivate` | The fix, software rendering | 10 | 0 | 0 | 111 ms | 64 |
+| `mica+cloak=complete+onactivate` | The fix, Mica backdrop on | 10 | 0 | 0 | 120 ms | 64 |
 | `cloak=complete+onactivate+heavy` | The fix, expensive first frame | 10 | 0 | 0 | 956 ms | 64 |
 
 Recorded with FlashProbe's covered-window check; no start was covered.
