@@ -375,7 +375,7 @@ changes with the theme must set it again. One machine and one OS build; WinUI 3 
 
 ## `WS_EX_COMPOSITED` during the show
 
-In [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) k1mlka suggested setting `WS_EX_COMPOSITED` in
+In [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) luojunyuan suggested setting `WS_EX_COMPOSITED` in
 `OnSourceInitialized` and clearing it on the first `WM_WINDOWPOSCHANGED` of the visible window. FlashLab's
 `composited` flag does the same; `composited=cr` clears the style in `ContentRendered` instead.
 

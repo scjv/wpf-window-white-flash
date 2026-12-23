@@ -377,7 +377,7 @@ SetWindowCompositionAttribute(hwnd, ref data);   // user32, до 24H2 возвр
 
 ## `WS_EX_COMPOSITED` на время показа
 
-В [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) k1mlka предложил(а) включать `WS_EX_COMPOSITED` в
+В [dotnet/wpf#5853](https://github.com/dotnet/wpf/issues/5853) luojunyuan предложил(а) включать `WS_EX_COMPOSITED` в
 `OnSourceInitialized` и снимать его на первом `WM_WINDOWPOSCHANGED` видимого окна. Флаг FlashLab `composited`
 делает то же самое; `composited=cr` снимает стиль в `ContentRendered`.
 
