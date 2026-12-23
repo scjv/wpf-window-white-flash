@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1048" viewBox="0 0 1000 1048" font-family="system-ui,'Segoe UI',Helvetica,Arial,sans-serif" fill="#111" role="img" aria-labelledby="t d">
+<title id="t">Первый показ окна WPF: с активацией</title>
+<desc id="d">Шаги первого показа по потокам, медианы времени в миллисекундах от WS_VISIBLE и значения флагов на каждом шаге.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<rect width="1000" height="1048" fill="#fff"/>
+<text x="16" y="34" font-size="22" font-weight="600">Первый показ окна WPF: с активацией</text>
+<text x="60" y="76" font-size="13" text-anchor="end">UI</text>
+<text x="60" y="110" font-size="13" text-anchor="end">экран</text>
+<rect x="70" y="56" width="914" height="30" fill="#f1f1ee"/><rect x="70" y="90" width="914" height="30" fill="#f1f1ee"/><rect x="105.1" y="56" width="230.9" height="30" fill="#d8d8d4"/><text x="113.1" y="76" font-size="13" fill="#111">HWND, раскладка: 93 мс</text>
+<rect x="336.9" y="56" width="308.0" height="30" fill="#5a5a56"/><text x="344.9" y="76" font-size="13" fill="#fff">ожидание Direct3D: 123 мс</text>
+<rect x="645.9" y="56" width="117.4" height="30" fill="#d8d8d4"/><text x="653.9" y="76" font-size="13" fill="#111">активация</text>
+<rect x="764.4" y="56" width="11.3" height="30" fill="#111"/><rect x="742.4" y="90" width="76.9" height="30" fill="#ffe600"/><text x="750.4" y="110" font-size="13" fill="#111">белая</text>
+<rect x="820.2" y="90" width="162.8" height="30" fill="#202020"/><text x="828.2" y="110" font-size="13" fill="#fff">содержимое</text>
+<text x="145.1" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">−200</text>
+<path d="M145.1 120v5" stroke="#5a5a56"/><text x="270.3" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">−150</text>
+<path d="M270.3 120v5" stroke="#5a5a56"/><text x="395.5" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">−100</text>
+<path d="M395.5 120v5" stroke="#5a5a56"/><text x="520.7" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">−50</text>
+<path d="M520.7 120v5" stroke="#5a5a56"/><text x="645.9" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">0</text>
+<path d="M645.9 120v5" stroke="#5a5a56"/><text x="771.2" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">50</text>
+<path d="M771.2 120v5" stroke="#5a5a56"/><text x="896.4" y="138" font-size="12" text-anchor="middle" fill="#5a5a56">100</text>
+<path d="M896.4 120v5" stroke="#5a5a56"/><rect x="64" y="166" width="296" height="866" fill="#f1f1ee"/><text x="74" y="196" font-size="16" font-weight="700">UI-поток</text>
+<rect x="368" y="166" width="210" height="866" fill="#f1f1ee"/><text x="378" y="196" font-size="16" font-weight="700">Поток рендеринга</text>
+<rect x="586" y="166" width="218" height="866" fill="#f1f1ee"/><text x="596" y="196" font-size="16" font-weight="700">DWM: экран</text>
+<text x="56" y="196" font-size="13" text-anchor="end" fill="#5a5a56">мс</text>
+<path d="M8 475H798" stroke="#111" stroke-dasharray="5 5"/>
+<text x="56" y="250" font-size="15" font-weight="700" text-anchor="end">−216</text>
+<rect x="70" y="230" width="284" height="30" fill="#fff" stroke="#111"/><text x="80" y="250" font-size="14" font-weight="600">Application.Run(window)</text>
+<text x="56" y="300" font-size="15" font-weight="700" text-anchor="end">−164</text>
+<rect x="70" y="280" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="298" font-size="14" font-weight="600">HWND создан, размер и место заданы</text>
+<text x="80" y="314" font-size="12.5" fill="#5a5a56">кисть класса окна: NULL_BRUSH</text>
+<rect x="374" y="280" width="198" height="30" fill="#fff" stroke="#111"/><text x="384" y="300" font-size="14" font-weight="600">Commit 1, пустой</text>
+<path d="M354 295H374" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="56" y="350" font-size="15" font-weight="700" text-anchor="end">−157</text>
+<rect x="70" y="330" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="348" font-size="14" font-weight="600">Measure → Arrange → OnRender</text>
+<text x="80" y="364" font-size="12.5" fill="#5a5a56">команды записаны, экран не тронут</text>
+<text x="56" y="400" font-size="15" font-weight="700" text-anchor="end">−124</text>
+<rect x="70" y="380" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="398" font-size="14" font-weight="600">SourceInitialized</text>
+<text x="80" y="414" font-size="12.5" fill="#5a5a56">последнее событие до показа</text>
+<text x="56" y="450" font-size="15" font-weight="700" text-anchor="end">−123</text>
+<rect x="70" y="430" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="448" font-size="14" font-weight="600">ShowWindow → WM_SHOWWINDOW</text>
+<text x="80" y="464" font-size="12.5" fill="#5a5a56">SyncFlush: поток ждёт ≈ 123 мс</text>
+<rect x="374" y="430" width="198" height="42" fill="#fff" stroke="#111"/><text x="384" y="448" font-size="14" font-weight="600">Готовит Direct3D</text>
+<text x="384" y="464" font-size="12.5" fill="#5a5a56">и отвечает на SyncFlush</text>
+<path d="M354 445H374" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M374 463H354" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="56" y="500" font-size="15" font-weight="700" text-anchor="end">0</text>
+<rect x="70" y="480" width="284" height="30" fill="#fff" stroke="#111"/><text x="80" y="500" font-size="14" font-weight="600">Окно получает WS_VISIBLE</text>
+<text x="56" y="550" font-size="15" font-weight="700" text-anchor="end">5</text>
+<rect x="70" y="530" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="548" font-size="14" font-weight="600">WM_ACTIVATE → Activated</text>
+<text x="80" y="564" font-size="12.5" fill="#5a5a56">фокус и ввод: занят ≈ 41 мс</text>
+<text x="56" y="600" font-size="15" font-weight="700" text-anchor="end">39</text>
+<rect x="592" y="580" width="206" height="42" fill="#ffe600" stroke="#111"/><text x="602" y="598" font-size="14" font-weight="600">Окно на экране: белое</text>
+<text x="602" y="614" font-size="12.5" fill="#111">кадра от WPF ещё нет</text>
+<text x="56" y="650" font-size="15" font-weight="700" text-anchor="end">46</text>
+<rect x="70" y="630" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="648" font-size="14" font-weight="600">WM_NCPAINT, WM_ERASEBKGND</text>
+<text x="80" y="664" font-size="12.5" fill="#5a5a56">WPF отвечает, но не закрашивает</text>
+<text x="56" y="700" font-size="15" font-weight="700" text-anchor="end">47</text>
+<rect x="70" y="680" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="698" font-size="14" font-weight="600">WM_SIZE → OnResize → Render</text>
+<text x="80" y="714" font-size="12.5" fill="#5a5a56">собирает первый кадр</text>
+<text x="56" y="750" font-size="15" font-weight="700" text-anchor="end">50</text>
+<rect x="70" y="730" width="284" height="30" fill="#fff" stroke="#111"/><text x="80" y="750" font-size="14" font-weight="600">Loaded</text>
+<text x="56" y="800" font-size="15" font-weight="700" text-anchor="end">52</text>
+<rect x="70" y="780" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="798" font-size="14" font-weight="600">Commit 2</text>
+<text x="80" y="814" font-size="12.5" fill="#5a5a56">первый кадр с содержимым</text>
+<rect x="374" y="780" width="198" height="30" fill="#fff" stroke="#111"/><text x="384" y="800" font-size="14" font-weight="600">Рисует и выводит</text>
+<path d="M354 795H374" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="56" y="850" font-size="15" font-weight="700" text-anchor="end">61</text>
+<rect x="70" y="830" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="848" font-size="14" font-weight="600">Show() вернул управление</text>
+<text x="80" y="864" font-size="12.5" fill="#5a5a56">Commit 3 сразу после, на 62-й мс</text>
+<text x="56" y="900" font-size="15" font-weight="700" text-anchor="end">70</text>
+<rect x="592" y="880" width="206" height="42" fill="#fff" stroke="#111"/><text x="602" y="898" font-size="14" font-weight="600">Содержимое на экране</text>
+<text x="602" y="914" font-size="12.5" fill="#5a5a56">≈ 17 мс после Commit 2</text>
+<text x="56" y="950" font-size="15" font-weight="700" text-anchor="end">103</text>
+<rect x="70" y="930" width="284" height="42" fill="#fff" stroke="#111"/><text x="80" y="948" font-size="14" font-weight="600">ContentRendered</text>
+<text x="80" y="964" font-size="12.5" fill="#5a5a56">приоритет Input: позже самого кадра</text>
+<text x="56" y="1000" font-size="15" font-weight="700" text-anchor="end">111</text>
+<rect x="592" y="980" width="206" height="30" fill="#fff" stroke="#111"/><text x="602" y="1000" font-size="14" font-weight="600">Анимация закончена</text>
+<path d="M464 810V901H592" stroke="#111" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="832" y="194" font-size="12" font-weight="600" text-anchor="middle">IsVisible</text>
+<rect x="812" y="230" width="40" height="97" fill="#d8d8d4"/><text x="832" y="284" font-size="15" font-weight="700" text-anchor="middle" fill="#111">0</text>
+<rect x="812" y="330" width="40" height="699" fill="#111"/><text x="832" y="685" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="878" y="214" font-size="12" font-weight="600" text-anchor="middle">RT</text>
+<rect x="858" y="230" width="40" height="97" fill="#d8d8d4"/><text x="878" y="284" font-size="15" font-weight="700" text-anchor="middle" fill="#111">–</text>
+<rect x="858" y="330" width="40" height="197" fill="#d8d8d4"/><text x="878" y="434" font-size="15" font-weight="700" text-anchor="middle" fill="#111">0</text>
+<rect x="858" y="530" width="40" height="499" fill="#111"/><text x="878" y="785" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="924" y="194" font-size="12" font-weight="600" text-anchor="middle">WS_VISIBLE</text>
+<rect x="904" y="230" width="40" height="247" fill="#d8d8d4"/><text x="924" y="359" font-size="15" font-weight="700" text-anchor="middle" fill="#111">0</text>
+<rect x="904" y="480" width="40" height="549" fill="#111"/><text x="924" y="760" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="970" y="214" font-size="12" font-weight="600" text-anchor="middle">IsLoaded</text>
+<rect x="950" y="230" width="40" height="497" fill="#d8d8d4"/><text x="970" y="484" font-size="15" font-weight="700" text-anchor="middle" fill="#111">0</text>
+<rect x="950" y="730" width="40" height="299" fill="#111"/><text x="970" y="885" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+</svg>

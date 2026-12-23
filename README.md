@@ -41,6 +41,7 @@ similar, dark flash in WinUI 3 and a fix for it: see [WinUI 3](#winui-3) (444 mo
 | --- | --- |
 | `DarkStartupMinimal.csproj`, `Program.cs`, `MainWindow.xaml` | Minimal repro: `Application.ThemeMode = Dark`, one window |
 | [`FirstFrameCloak.cs`](FirstFrameCloak.cs) | The fix; `--no-cloak` turns it off, `--no-activate` opens the window without activation |
+| [`STARTUP.md`](STARTUP.md), `diagrams/` | Reference: how WPF shows a window, with diagrams of the threads, times and flags |
 | [`FlashProbe/`](FlashProbe) | Frame recorder: starts an app and measures its window in every composed frame |
 | [`FlashLab/`](FlashLab) | The repro window with switchable startup variants ("modes") |
 | [`WinUiFlashLab/`](WinUiFlashLab) | The same window in WinUI 3 with its own modes, and the WinUI fix [`WinUiFirstFrameCloak.cs`](WinUiFlashLab/WinUiFirstFrameCloak.cs) |
@@ -49,6 +50,7 @@ similar, dark flash in WinUI 3 and a fix for it: see [WinUI 3](#winui-3) (444 mo
 | [`results/wpf-light-system/`](results/wpf-light-system), [`results/wpf-light-software/`](results/wpf-light-software) | The fix check on the light Windows theme, and 20 more starts with software rendering |
 | [`results/fill-color/`](results/fill-color) | The fill colour of the unpainted surface (Windows 11 24H2), against no fix and the cloak |
 | [`results/composited/`](results/composited) | `WS_EX_COMPOSITED` during the show, against no fix, the cloak and the fill colour |
+| [`results/startup-steps/`](results/startup-steps) | When every step of the first show comes, and the state of WPF at it (for `STARTUP.md`) |
 | [`results/reference-run/`](results/reference-run) | All variants side by side, recorded before the fix waited for the present |
 | [`results/exploratory-runs.csv`](results/exploratory-runs.csv) | The 287 starts recorded while investigating, before the reference run (their `minimal` is the first version of the fix: cloak in `SourceInitialized`, uncloak in `ContentRendered`) |
 | [`results/winui-fix/`](results/winui-fix), `results/winui-*/` | WinUI 3: the run that checks the fix, and the runs before it (see [WinUI 3](#winui-3)) |
@@ -119,7 +121,8 @@ draw it. Uncloaked, it appears at once with its dark content, without the Window
 ## What happens at startup
 
 A typical start of the repro, from the FlashLab event log and the recorded frames (milliseconds relative to
-the moment the window became `WS_VISIBLE`):
+the moment the window became `WS_VISIBLE`). [STARTUP.md](STARTUP.md) shows the same as diagrams, with the threads and
+the flags at each step:
 
 | ms | Activated window | Window opened without activation |
 | ---: | --- | --- |
@@ -131,7 +134,8 @@ the moment the window became `WS_VISIBLE`):
 | ~12 | | First frame rendered (`ContentRendered`) and presented |
 | 10–30 | DWM starts drawing the window: the unpainted white surface, fading in with the open animation | DWM starts drawing the window: its first frame is already there, dark |
 | ~45 | `WM_SIZE`, which arrives only after the activation work: `Loaded`, then WPF commits the first frame with content, still inside `Window.Show()` | |
-| 60–110 | First frame presented (`ContentRendered`); the dark content replaces the white surface | |
+| 65–80 | First frame presented; the dark content replaces the white surface | |
+| 60–120 | `ContentRendered`, posted with `Input` priority | |
 
 Why the surface is not dark: WPF registers its window class with `NULL_BRUSH` and answers `WM_ERASEBKGND`
 without painting, so nothing is drawn until the render thread presents. With the open animation switched
@@ -621,7 +625,8 @@ pwsh ./Run-Experiments.ps1 -Runs 10 -Name my-fix-check -Modes minimal+no-cloak,m
 ```
 
 Windows open in the middle of the primary monitor over a grey backdrop; leave the machine alone while the
-script runs. It prints one line per start and a table per mode, and writes `results/<name>/`
+script runs, with the mouse on the primary monitor: the repro (`minimal` modes) uses `CenterScreen`, and WPF centres it
+on the monitor the mouse is on. It prints one line per start and a table per mode, and writes `results/<name>/`
 (`summary.csv`, `aggregate.csv`, `environment.txt`; the per-start frame and event files in `runs/` are not
 committed; a name that already has a `summary.csv` is refused). Modes starting with `minimal` run the repro,
 each `+flag` becoming `--flag` (`minimal+no-activate+no-cloak`); modes starting with `winui` run WinUiFlashLab
@@ -662,6 +667,7 @@ flags (`baseline`) FlashLab is the repro without the fix.
 | `sync` | `Show()`, then layout and render synchronously before `Application.Run` |
 | `forcefast` | In `Loaded`: render and wait for the present (`MediaContext.CompleteRender`, via reflection) |
 | `delayrender` | In `Loaded`: sleep 300 ms, delaying the first frame |
+| `state` | Logs more steps (`Measure`, `Arrange`, `OnRender`, `Activated`, `WM_SIZE`, commits, the return of `Show()`) and adds the state of WPF to every event; `Run-Experiments.ps1` then also writes `steps.csv` (see [STARTUP.md](STARTUP.md)) |
 | `reshow` | Hide the window 600 ms after the first frame and show it again 600 ms later |
 | `cloak=<when>` | `DWMWA_CLOAK` in `SourceInitialized`, uncloak at `<when>`: `loaded`; `erase` (first `WM_ERASEBKGND`); `tick` (first `CompositionTarget.Rendering`); `opdone` (right after the first render operation); `cr` (`ContentRendered`); `active` (in `Loaded` if the window is not active, else `ContentRendered`); `showpos` (inside `ShowWindow` if the window did not become active, else `ContentRendered`); `frames` (three `Rendering` ticks after `ContentRendered`); `frames-post` (same, then a `Background` dispatcher post); `complete` (after `MediaContext.CompleteRender`); `late` (300 ms after `ContentRendered`) |
 | `onactivate` | With `cloak=`: cloak on the first `WM_NCACTIVATE`/`WM_ACTIVATE` instead of in `SourceInitialized`. `cloak=complete+onactivate` is what `FirstFrameCloak` does |

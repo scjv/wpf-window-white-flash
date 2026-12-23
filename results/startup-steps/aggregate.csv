@@ -1,0 +1,5 @@
+"mode","runs","covered_runs","flash_runs","dark_flash_runs","never_shown","median_shown_ms","max_peak","min_darkest","behind"
+"baseline","10","0","10","0","0","36.5","152","33","64"
+"state","10","0","8","0","0","38.5","137","33","64"
+"state+noactivate","10","0","0","0","0","34.5","64","33","64"
+"state+software","10","0","10","0","0","36.5","255","33","64"

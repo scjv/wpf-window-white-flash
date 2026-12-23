@@ -8,7 +8,8 @@
     modes are interleaved, so a slow drift of the machine state (GPU clocks, background load) affects all
     of them alike. FlashProbe records every frame DWM composes and appends one line per start to
     results/<Name>/summary.csv; per-run frame and event files go to results/<Name>/runs. The per-mode table
-    is printed and written to results/<Name>/aggregate.csv, the machine description to environment.txt. A
+    is printed and written to results/<Name>/aggregate.csv, the machine description to environment.txt. With a
+    "state" mode, steps.csv lists when every step of the first show came (see STARTUP.md). A
     -Name whose folder already has a summary.csv is refused; a mode listed twice runs once.
 
     Modes are FlashLab modes ("baseline", "cloak=cr", "software+cloak=cr", ...; see README.md). Modes that
@@ -143,4 +144,35 @@ $aggregate = foreach ($mode in $Modes) {
 }
 $aggregate | Export-Csv (Join-Path $out 'aggregate.csv') -NoTypeInformation
 $aggregate | Format-Table -AutoSize | Out-String | Write-Host
+
+# With the "state" flag: when every step of the first show came, over the starts nothing covered, and the state WPF was in.
+# A step that comes more than once is numbered ("Commit 2"). "Screen:" steps come from the recorded frames.
+if ($Modes | Where-Object { ($_ -split '\+') -contains 'state' }) {
+    $steps = foreach ($row in $rows | Where-Object { [int]$_.covered_frames -eq 0 }) {
+        $seen = @{}
+        foreach ($line in Get-Content (Join-Path $runsDir "$($row.label)-events.txt")) {
+            if ($line -notmatch '^(?<at>\S+) (?<name>.+?)(?: \[(?<state>.+)\])?$' -or [double]$Matches.at -gt 1000) { continue }
+            $step = $Matches.name -replace '^Main .*', 'Main'
+            $seen[$step]++
+            if ($seen[$step] -gt 1) { $step += " $($seen[$step])" }
+            [pscustomobject]@{ mode = $row.mode; step = $step; at = [double]$Matches.at; state = $Matches.state }
+        }
+        $frames = @(Import-Csv (Join-Path $runsDir "$($row.label)-frames.csv"))
+        $final = [double]$frames[-1].client_avg
+        $lastOff = -1
+        for ($i = 0; $i -lt $frames.Count; $i++) { if ([math]::Abs([double]$frames[$i].client_avg - $final) -gt 1) { $lastOff = $i } }
+        # The summary has whole milliseconds, so the light frame itself can be up to 0.5 ms later.
+        $afterLight = if ($row.flash_to_ms) { ($frames | Where-Object { [double]$_.at_ms -gt [double]$row.flash_to_ms + 0.6 } | Select-Object -First 1).at_ms }
+        $screen = [ordered]@{ 'Screen: first frame of the window' = $row.shown_ms; 'Screen: first light frame' = $row.flash_from_ms
+            'Screen: last light frame' = $row.flash_to_ms; 'Screen: first frame after the light ones' = $afterLight
+            'Screen: final picture' = $frames[$lastOff + 1].at_ms }
+        foreach ($step in $screen.Keys) { if ($screen[$step]) { [pscustomobject]@{ mode = $row.mode; step = $step; at = [double]$screen[$step]; state = '' } } }
+    }
+    $steps | Group-Object mode, step | ForEach-Object {
+        $states = @($_.Group.state | Group-Object | Sort-Object Count -Descending)
+        $range = $_.Group.at | Measure-Object -Minimum -Maximum
+        [pscustomobject]@{ mode = $_.Group[0].mode; step = $_.Group[0].step; runs = $_.Count; median_ms = [math]::Round((Median $_.Group.at), 1)
+            min_ms = $range.Minimum; max_ms = $range.Maximum; state = $states[0].Name; state_runs = $states[0].Count }
+    } | Sort-Object { $Modes.IndexOf($_.mode) }, median_ms | Export-Csv (Join-Path $out 'steps.csv') -NoTypeInformation
+}
 Write-Host "Results: $out"

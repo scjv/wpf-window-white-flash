@@ -42,6 +42,7 @@
 | --- | --- |
 | `DarkStartupMinimal.csproj`, `Program.cs`, `MainWindow.xaml` | Минимальный репро: `Application.ThemeMode = Dark`, одно окно |
 | [`FirstFrameCloak.cs`](FirstFrameCloak.cs) | Исправление; `--no-cloak` отключает его, `--no-activate` открывает окно без активации |
+| [`STARTUP.RU.md`](STARTUP.RU.md), `diagrams/` | Справочник: как WPF показывает окно, со схемами потоков, времён и флагов |
 | [`FlashProbe/`](FlashProbe) | Запись кадров: запускает приложение и измеряет его окно в каждом собранном кадре |
 | [`FlashLab/`](FlashLab) | Окно из репро с переключаемыми вариантами запуска («режимами») |
 | [`WinUiFlashLab/`](WinUiFlashLab) | То же окно в WinUI 3 со своими режимами и исправление для WinUI [`WinUiFirstFrameCloak.cs`](WinUiFlashLab/WinUiFirstFrameCloak.cs) |
@@ -50,6 +51,7 @@
 | [`results/wpf-light-system/`](results/wpf-light-system), [`results/wpf-light-software/`](results/wpf-light-software) | Проверка исправления со светлой темой Windows и ещё 20 запусков с программным рендерингом |
 | [`results/fill-color/`](results/fill-color) | Цвет заливки незакрашенной поверхности (Windows 11 24H2) против варианта без исправления и скрытия |
 | [`results/composited/`](results/composited) | `WS_EX_COMPOSITED` на время показа против варианта без исправления, скрытия и цвета заливки |
+| [`results/startup-steps/`](results/startup-steps) | Когда приходит каждый шаг первого показа и в каком состоянии при этом WPF (для `STARTUP.RU.md`) |
 | [`results/reference-run/`](results/reference-run) | Все варианты рядом; записано до того, как исправление стало ждать present |
 | [`results/exploratory-runs.csv`](results/exploratory-runs.csv) | 287 запусков, записанных в ходе исследования, до контрольной серии (их `minimal` — первая версия исправления: скрытие в `SourceInitialized`, раскрытие в `ContentRendered`) |
 | [`results/winui-fix/`](results/winui-fix), `results/winui-*/` | WinUI 3: серия, проверяющая исправление, и серии до неё (см. [WinUI 3](#winui-3)) |
@@ -123,7 +125,7 @@ Windows 11.
 ## Что происходит при запуске
 
 Типичный запуск репро по журналу событий FlashLab и записанным кадрам (миллисекунды от момента, когда окно
-стало `WS_VISIBLE`):
+стало `WS_VISIBLE`). В [STARTUP.RU.md](STARTUP.RU.md) то же показано схемами, с потоками и флагами на каждом шаге:
 
 | мс | Окно с активацией | Окно без активации |
 | ---: | --- | --- |
@@ -135,7 +137,8 @@ Windows 11.
 | ~12 | | Первый кадр отрисован (`ContentRendered`) и выведен |
 | 10–30 | DWM начинает рисовать окно: незакрашенная белая поверхность проявляется вместе с анимацией открытия | DWM начинает рисовать окно: первый кадр уже есть, тёмный |
 | ~45 | `WM_SIZE`, который приходит только после работы активации: `Loaded`, затем WPF отправляет первый кадр с содержимым, всё ещё внутри `Window.Show()` | |
-| 60–110 | Первый кадр выведен (`ContentRendered`); тёмное содержимое сменяет белую поверхность | |
+| 65–80 | Первый кадр выведен; тёмное содержимое сменяет белую поверхность | |
+| 60–120 | `ContentRendered`, поставленное в очередь с приоритетом `Input` | |
 
 Почему поверхность не тёмная: WPF регистрирует класс окна с `NULL_BRUSH` и отвечает на `WM_ERASEBKGND`,
 ничего не рисуя, поэтому до вывода кадра потоком рендеринга в окне ничего нет. С отключённой анимацией
@@ -624,7 +627,8 @@ pwsh ./Run-Experiments.ps1 -Runs 10 -Name my-fix-check -Modes minimal+no-cloak,m
 ```
 
 Окна открываются посреди основного монитора поверх серой подложки; пока скрипт работает, не трогайте
-компьютер. Он печатает строку на каждый запуск и таблицу по режимам и пишет `results/<name>/`
+компьютер, а мышь оставьте на основном мониторе: репро (режимы `minimal`) использует `CenterScreen`, и WPF ставит его
+на тот монитор, где мышь. Скрипт печатает строку на каждый запуск и таблицу по режимам и пишет `results/<name>/`
 (`summary.csv`, `aggregate.csv`, `environment.txt`; файлы кадров и событий по запускам в `runs/` в git не
 попадают; имя, для которого `summary.csv` уже есть, скрипт не принимает). Режимы, начинающиеся с `minimal`,
 запускают репро, и каждый `+flag` превращается в `--flag` (`minimal+no-activate+no-cloak`); режимы,
@@ -666,6 +670,7 @@ pwsh ./Run-Experiments.ps1 -Runs 10 -Name my-winui-check -Modes winui,winui+fix,
 | `sync` | `Show()`, затем синхронные раскладка и рендеринг до `Application.Run` |
 | `forcefast` | В `Loaded`: отрисовать и дождаться present (`MediaContext.CompleteRender` через reflection) |
 | `delayrender` | В `Loaded`: пауза 300 мс, первый кадр задерживается |
+| `state` | Записывает больше шагов (`Measure`, `Arrange`, `OnRender`, `Activated`, `WM_SIZE`, commit, возврат из `Show()`) и к каждому событию добавляет состояние WPF; `Run-Experiments.ps1` тогда пишет ещё и `steps.csv` (см. [STARTUP.RU.md](STARTUP.RU.md)) |
 | `reshow` | Скрыть окно через 600 мс после первого кадра и снова показать ещё через 600 мс |
 | `cloak=<when>` | `DWMWA_CLOAK` в `SourceInitialized`, раскрытие в момент `<when>`: `loaded`; `erase` (первый `WM_ERASEBKGND`); `tick` (первый `CompositionTarget.Rendering`); `opdone` (сразу после первой операции рендеринга); `cr` (`ContentRendered`); `active` (в `Loaded`, если окно не активно, иначе `ContentRendered`); `showpos` (внутри `ShowWindow`, если окно не стало активным, иначе `ContentRendered`); `frames` (три тика `Rendering` после `ContentRendered`); `frames-post` (то же, затем отложенный вызов через диспетчер с приоритетом `Background`); `complete` (после `MediaContext.CompleteRender`); `late` (через 300 мс после `ContentRendered`) |
 | `onactivate` | Вместе с `cloak=`: скрытие на первом `WM_NCACTIVATE`/`WM_ACTIVATE` вместо `SourceInitialized`. `cloak=complete+onactivate` — это то, что делает `FirstFrameCloak` |

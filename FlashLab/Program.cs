@@ -16,7 +16,7 @@ namespace FlashLab;
 // "EVT <Stopwatch.GetTimestamp()> <name>" so that FlashProbe can place it on its frame timeline.
 internal static class Program
 {
-    private const int WM_ACTIVATE = 0x0006, WM_PAINT = 0x000F, WM_ERASEBKGND = 0x0014, WM_SHOWWINDOW = 0x0018;
+    private const int WM_SIZE = 0x0005, WM_ACTIVATE = 0x0006, WM_PAINT = 0x000F, WM_ERASEBKGND = 0x0014, WM_SHOWWINDOW = 0x0018;
     private const int WM_WINDOWPOSCHANGED = 0x0047, WM_NCPAINT = 0x0085, WM_NCACTIVATE = 0x0086;
     private const int SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
     private const int SWP_FRAMECHANGED = 0x0020, SWP_SHOWWINDOW = 0x0040;
@@ -47,6 +47,8 @@ internal static class Program
     private static readonly IntPtr DarkBrush = CreateSolidBrush(0x202020);
     private static readonly Dictionary<int, int> SeenMessages = [];
     private static string[] _flags = [];
+    private static MainWindow? _stateWindow;
+    private static object? _mediaContext;
 
     private static bool Has(string flag) => _flags.Contains(flag);
 
@@ -66,6 +68,10 @@ internal static class Program
         if (!Has("plain")) application.ThemeMode = ThemeMode.Dark;
 
         var window = new MainWindow();
+        // CenterScreen follows the mouse to its monitor; the backdrop and all results are on the primary one.
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = (SystemParameters.PrimaryScreenWidth - window.Width) / 2;
+        window.Top = (SystemParameters.PrimaryScreenHeight - window.Height) / 2;
         if (Has("plain"))
         {
             window.Background = new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20));
@@ -76,6 +82,20 @@ internal static class Program
         if (Has("noactivate")) window.ShowActivated = false;
         // noime: no Text Services Framework for this window (what does activation spend its time on?).
         if (Has("noime")) System.Windows.Input.InputMethod.SetIsInputMethodEnabled(window, false);
+
+        if (Has("state"))
+        {
+            // Every event gets the state of WPF at that moment; see ../STARTUP.md. No CompositionTarget.Rendering
+            // here: a subscriber makes WPF render continuously, as for an animation, and changes what is measured.
+            _stateWindow = window;
+            _mediaContext = MediaContextOf(window.Dispatcher);
+            window.Step += Log;
+            window.Activated += (_, _) => Log("Activated");
+            // Queued during Show() at the highest priority, so it runs as soon as Show() has returned.
+            window.SourceInitialized += (_, _) => window.Dispatcher.BeginInvoke(DispatcherPriority.Send, () => Log("ShowReturned"));
+            EventHandler onCommit = (_, _) => Log("Commit");
+            _mediaContext?.GetType().GetEvent("RenderComplete", Internal)?.GetAddMethod(true)?.Invoke(_mediaContext, [onCommit]);
+        }
 
         IntPtr hwnd = IntPtr.Zero;
         var revealed = false;
@@ -351,9 +371,31 @@ internal static class Program
     // is presented". Reflection is fine for an experiment; do not ship this.
     private static void CompleteRender(Dispatcher dispatcher)
     {
-        var type = typeof(Visual).Assembly.GetType("System.Windows.Media.MediaContext")!;
-        var context = type.GetMethod("From", BindingFlags.Static | BindingFlags.NonPublic, [typeof(Dispatcher)])!.Invoke(null, [dispatcher]);
-        type.GetMethod("CompleteRender", BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!.Invoke(context, null);
+        var context = MediaContextOf(dispatcher)!;
+        context.GetType().GetMethod("CompleteRender", BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!.Invoke(context, null);
+    }
+
+    private const BindingFlags Internal = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
+
+    private static object? MediaContextOf(Dispatcher dispatcher) =>
+        typeof(Visual).Assembly.GetType("System.Windows.Media.MediaContext")?.GetMethod("From", Internal, [typeof(Dispatcher)])?.Invoke(null, [dispatcher]);
+
+    // state: public and internal flags that show how far the first show has come. "-" means that the object does not
+    // exist yet, "?" that this WPF version has no such field.
+    private static string State(MainWindow window)
+    {
+        var source = PresentationSource.FromVisual(window) as HwndSource;
+        return $" [visible={Bit(source is not null && IsWindowVisible(source.Handle))} rt={Field(source?.CompositionTarget, "_isRenderTargetEnabled")}"
+            + $" interlock={Field(_mediaContext, "_interlockState")} commit={Field(_mediaContext, "_needToCommitChannel")}"
+            + $" IsVisible={Bit(window.IsVisible)} IsLoaded={Bit(window.IsLoaded)}]";
+
+        static string Bit(bool value) => value ? "1" : "0";
+        static string Field(object? target, string name)
+        {
+            if (target is null) return "-";
+            var field = target.GetType().GetField(name, Internal);
+            return field is null ? "?" : field.GetValue(target) is bool value ? Bit(value) : $"{field.GetValue(target)}";
+        }
     }
 
     // erase: WPF answers WM_ERASEBKGND without painting; paint the dark background instead.
@@ -369,6 +411,7 @@ internal static class Program
     private static IntPtr LogMessages(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WM_ACTIVATE) Log(wParam == 0 ? "WM_ACTIVATE inactive" : "WM_ACTIVATE active");
+        if (_stateWindow is not null && msg is (WM_SIZE or WM_WINDOWPOSCHANGED)) Log(msg == WM_SIZE ? "WM_SIZE" : "WM_WINDOWPOSCHANGED");
         if (msg is WM_PAINT or WM_ERASEBKGND or WM_SHOWWINDOW or WM_NCPAINT)
         {
             var seen = SeenMessages[msg] = SeenMessages.GetValueOrDefault(msg) + 1;
@@ -378,5 +421,9 @@ internal static class Program
         return IntPtr.Zero;
     }
 
-    private static void Log(string name) => Console.WriteLine($"EVT {Stopwatch.GetTimestamp()} {name}");
+    private static void Log(string name)
+    {
+        var now = Stopwatch.GetTimestamp();
+        Console.WriteLine($"EVT {now} {name}{(_stateWindow is null ? "" : State(_stateWindow))}");
+    }
 }
