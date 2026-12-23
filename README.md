@@ -123,14 +123,14 @@ the moment the window became `WS_VISIBLE`):
 
 | ms | Activated window | Window opened without activation |
 | ---: | --- | --- |
-| −110 | `SourceInitialized`; WPF has already set `DWMWA_USE_IMMERSIVE_DARK_MODE`, so the title bar is dark from the first frame | same |
+| −110 | The content is laid out (`Measure`, `Arrange`, `OnRender`), then `SourceInitialized`; WPF has already set `DWMWA_USE_IMMERSIVE_DARK_MODE`, so the title bar is dark from the first frame | same |
 | −110…0 | `WM_SHOWWINDOW`: the UI thread waits while the render thread sets up Direct3D for the window (instant with software rendering) | same |
 | 0 | The window becomes visible | same |
 | ~5 | `WM_NCACTIVATE` / `WM_ACTIVATE`: activation work (focus, text services, …) keeps the UI thread busy for about 40 ms | — |
-| ~5 | | First layout (`Loaded`) |
+| ~5 | | `WM_SIZE`: `Loaded`, then WPF commits the first frame with content |
 | ~12 | | First frame rendered (`ContentRendered`) and presented |
 | 10–30 | DWM starts drawing the window: the unpainted white surface, fading in with the open animation | DWM starts drawing the window: its first frame is already there, dark |
-| ~45 | First layout (`Loaded`), still inside `Window.Show()` | |
+| ~45 | `WM_SIZE`, which arrives only after the activation work: `Loaded`, then WPF commits the first frame with content, still inside `Window.Show()` | |
 | 60–110 | First frame presented (`ContentRendered`); the dark content replaces the white surface | |
 
 Why the surface is not dark: WPF registers its window class with `NULL_BRUSH` and answers `WM_ERASEBKGND`
@@ -248,7 +248,8 @@ frame came during the first show (31–69 ms); showing the window again did not 
   on) and `software` (software rendering) flash like the repro.
 - **Painting the background in `WM_ERASEBKGND`** (`erase`). WPF gets the message about 40 ms after the
   window became visible, when DWM already shows the white surface, and the GDI paint does not replace it.
-- **Rendering earlier** (`sync`). `Window.Show()` does the first layout after `ShowWindow`, so the first
+- **Rendering earlier** (`sync`). `Window.Show()` lays the content out before `ShowWindow`, but commits the
+  first frame with it only in `WM_SIZE`. An activated window gets that message after the activation work, so the
   frame cannot be presented before the white surface is on screen.
 - **Disabling text services for the window** (`noime`). Makes the first frame about 30 ms earlier; still
   flashes.
