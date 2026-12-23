@@ -4,7 +4,7 @@ English · [Русский](README.RU.md)
 
 A .NET 10 WPF window in the Fluent dark theme shows a light rectangle for a few frames before its dark
 content appears. This folder holds a minimal repro, a fix, and the measurements behind both: every frame
-DWM composed during 659 window starts, recorded with DXGI Desktop Duplication. The same tools found a
+DWM composed during 789 window starts, recorded with DXGI Desktop Duplication. The same tools found a
 similar, dark flash in WinUI 3 and a fix for it: see [WinUI 3](#winui-3) (444 more starts).
 
 **In short**
